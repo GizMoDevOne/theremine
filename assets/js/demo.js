@@ -112,7 +112,7 @@
 
   const RETRIGGER = 0.05;   // silence before re-attacking a repeated pitch (seconds)
 
-  let song=null, songId=null, idx=0, noteT=0, vib=0, saved=null;
+  let song=null, songId=null, idx=0, noteT=0, vib=0, saved=null, applied=null;
 
   /* ---------------------------- playback ---------------------------- */
   function beat(){
@@ -155,14 +155,23 @@
     V.pressure = vib;
   };
 
+  /* the user's settings, plus whatever they changed themselves while the demo was playing */
+  function userParams(){
+    const now=Th.snapshotParams();
+    if(!saved) return now;
+    for(const k in now) if(now[k]===applied[k]) now[k]=saved[k];
+    return now;
+  }
+
   Th.demoPlay = function(id){
     const s=SONGS[id]; if(!s) return;
     if(!Input.boot) Th.powerOn(); else Th.initAudio();
-    if(!saved) saved=Th.snapshotParams();              // first track only: remember the user's settings
+    saved=userParams();
     song=s; songId=id; idx=0; noteT=0; vib=0;
     // 'libre' is required: any snapped scale would bend the melody out of tune,
     // and octave 0 keeps the written pitches exact
     Th.setParams({wave:s.wave, glide:s.glide, res:s.res, reverb:s.reverb, scale:'libre', octave:0});
+    applied=Th.snapshotParams();
     applyNote(); gate();
     markRow(); setBtn(true); setNowPlaying(id);
   };
@@ -170,18 +179,16 @@
   function stop(){
     if(!song) return;
     song=null; songId=null; vib=0; V.pressure=0;
-    if(Th.noActiveSource()) Th.stopVoice();
-    if(saved){ Th.setParams(saved); saved=null; }
+    Th.releaseVoice();
+    Th.setParams(userParams()); saved=applied=null;
     markRow(); setBtn(false); setNowPlaying(null);
   }
   Th.demoStop = stop;
   Th.demoInterrupt = stop;                             // no-op when idle: the manual input paths call it blindly
 
   /* ------------------------------- panel ------------------------------- */
-  const demoOpen = Th.demoOpen = () => { const p=$('demo'); return !!p && p.classList.contains('open'); };
-  function openDemo(){ Th.openSheet('demo'); }
-  function closeDemo(){ Th.closeSheet('demo'); }
-  Th.closeDemo = closeDemo;
+  Th.demoOpen = () => $('demo').open;
+  function closeDemo(){ $('demo').close(); }
 
   function markRow(){
     document.querySelectorAll('.demorow').forEach(r=>r.classList.toggle('active', r.dataset.song===songId));
@@ -201,18 +208,16 @@
     b.classList.toggle('playing', playing);
     const key = playing ? 'demo.btn.stop.title' : 'demo.btn.title';
     b.setAttribute('data-i18n-title', key);            // kept in sync when the language changes
-    b.title = Th.t(key);
+    Th.setLabel(b, Th.t(key));
   }
 
   Th.initDemo = function(){
-    const btn=$('demoBtn'), panel=$('demo'), list=$('demoList'), close=$('demoClose'), bootLink=$('bootDemo');
-    if(btn) btn.addEventListener('click',()=>{ song ? stop() : openDemo(); });
-    if(close) close.addEventListener('click',closeDemo);
-    if(panel) panel.addEventListener('click',e=>{ if(e.target.id==='demo') closeDemo(); });
-    if(list) list.addEventListener('click',e=>{
+    $('demoBtn').addEventListener('click',()=>{ song ? stop() : $('demo').showModal(); });
+    $('demoClose').addEventListener('click',closeDemo);
+    $('demoList').addEventListener('click',e=>{
       const row=e.target.closest('.demorow'); if(!row) return;
       Th.demoPlay(row.dataset.song); closeDemo();
     });
-    if(bootLink) bootLink.addEventListener('click',e=>{ e.stopPropagation(); Th.demoPlay(ORDER[0]); });
+    $('bootDemo').addEventListener('click',e=>{ e.stopPropagation(); Th.demoPlay(ORDER[0]); });
   };
 })(window.Th);

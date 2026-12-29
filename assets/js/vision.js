@@ -40,6 +40,7 @@
   const SKIN_ADAPT_MAX=16;     // ...never drifting further than this from the defaults
 
   let stream=null, video=null, work=null, wctx=null;
+  let request=0;               // identifies the latest start: stopping while the browser still asks cancels it
   let W=AW, H=120, lum=null, dif=null, mot=null, primed=false, acc=0;
   let pitchX=0.5, pitchY=0.5, vol=0, volTarget=0, stillT=0;
   let jitter=0;
@@ -178,8 +179,12 @@
     if(!Input.camActive) return;
     Input.camActive=false; V.pressure=0;
     // hand back to whoever else is playing, at full level
-    if(Th.noActiveSource()) Th.stopVoice(); else Th.audioActivate(true,1);
+    if(!Th.noActiveSource()) Th.audioActivate(true,1);
+    Th.releaseVoice();
   }
+  /* back to silence, waiting for a hand */
+  function rearm(){ release(); resetTracking(); acc=0; vol=0; volTarget=0; stillT=HOLD_RELEASE; }
+  Th.visionPause = rearm;
 
   function ready(){ return Input.camOn && video && video.readyState>=2; }
 
@@ -233,7 +238,7 @@
     b.classList.toggle('playing',on);
     const key = on ? 'cam.btn.stop.title' : 'cam.btn.title';
     b.setAttribute('data-i18n-title',key);
-    b.title=Th.t(key);
+    Th.setLabel(b, Th.t(key));
   }
 
   // an infrared sensor opens like a camera but gives nothing a skin test can use
@@ -275,10 +280,13 @@
       setStatus('cam.status.insecure'); return;
     }
     setStatus('cam.status.asking'); setBtn(true);
+    const id=++request;
+    let opened;
     try{
-      stream=await openStream();
+      opened=await openStream();
     }catch(err){
-      stream=null; setBtn(false);
+      if(id!==request) return;
+      setBtn(false);
       const n=err&&err.name;
       // be specific: "no camera" would be wrong for a refusal or a camera already in use
       setStatus(n==='NotAllowedError'||n==='SecurityError' ? 'cam.status.denied'
@@ -287,23 +295,34 @@
               : 'cam.status.error');
       return;
     }
+    // turned off in the meantime: the camera must not come on behind the user's back
+    if(id!==request){ opened.getTracks().forEach(t=>t.stop()); return; }
+    stream=opened;
+    stream.getVideoTracks()[0].addEventListener('ended',()=>{ if(id===request) lostCam(); });
     Th.initAudio();
     video.srcObject=stream;
     try{ await video.play(); }catch(_){}
-    resetTracking(); acc=0; vol=0; volTarget=0; stillT=HOLD_RELEASE;
+    if(id!==request) return;
+    rearm();
     Input.camOn=true;
     setStatus('cam.status.on');
   }
 
-  function stopCam(){
+  function closeStream(){
+    request++;
     Input.camOn=false;
     release();
     if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
-    if(video) video.srcObject=null;
-    const card=$('camView'); if(card) card.classList.remove('on');
-    setStatus('cam.status.off');   // so a past failure does not greet the next opening
+    video.srcObject=null;
     setBtn(false);
   }
+  function stopCam(){
+    closeStream();
+    $('camView').classList.remove('on');
+    setStatus('cam.status.off');   // so a past failure does not greet the next opening
+  }
+  /* unplugged, or its permission withdrawn: the last frame would hold its note forever */
+  function lostCam(){ closeStream(); setStatus('cam.status.lost'); }
 
   Th.initVision = function(){
     video=$('camVideo');
@@ -322,9 +341,8 @@
     if(chips) chips.addEventListener('click',e=>{
       const c=e.target.closest('.chip'); if(!c) return;
       Th.setActiveChip(chips,c);
-      release();                              // no note left hanging across the switch
+      rearm();                                // no note left hanging across the switch
       Input.camMode=c.dataset.cam;
-      vol=0; volTarget=0; stillT=HOLD_RELEASE; resetTracking();
     });
   };
 })(window.Th);

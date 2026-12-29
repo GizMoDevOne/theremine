@@ -8,7 +8,8 @@
         clamp01=Th.clamp01, freqFromX=Th.freqFromX, noteName=Th.noteName;
 
   const cvs = $('stage'), ctx = cvs.getContext('2d',{alpha:false});
-  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const reducedMotion = matchMedia('(prefers-reduced-motion:reduce)');
+  const small = matchMedia('(max-width:820px),(max-height:520px)');   // same query as in style.css: the bottom bar becomes a panel
   const FIELD_RADIUS = 15;   // matches .panel's border-radius (bottom bar), so the field lines up with it visually
   const CAM_ALPHA = 0.30;    // webcam backdrop: enough to place your hands, never enough to fight the trace
   let scopeCvs, sctx;
@@ -29,18 +30,17 @@
     cvs.width=Geo.W*Geo.DPR; cvs.height=Geo.H*Geo.DPR; cvs.style.width=Geo.W+'px'; cvs.style.height=Geo.H+'px';
     ctx.setTransform(Geo.DPR,0,0,Geo.DPR,0,0);
     // free band between the top bar and the bottom bar
-    const tb=document.querySelector('.topbar'), dk=document.querySelector('.dock'), pn=document.querySelector('.dock .panel');
-    const topH=tb?tb.getBoundingClientRect().height:70;
-    const dockH=dk?dk.getBoundingClientRect().height:96;
-    // the field starts level with the note readout rather than below the whole top bar:
-    // the brand block above it is dead space, and the field reclaims that height
-    const note=$('oNote');
-    const fieldTop=note?Math.round(note.getBoundingClientRect().top):topH+2;
-    const availH=Math.max(180, Geo.H - fieldTop - dockH - 20);
-    const panelW=pn?pn.getBoundingClientRect().width:Geo.W*0.92;
+    const box=s=>document.querySelector(s).getBoundingClientRect();
+    const dockH=small.matches?0:box('.dock').height;
     // rectangular field: width = bottom bar's width, height = all available vertical space
-    Geo.sideW=panelW; Geo.sideH=availH; Geo.cellW=Geo.sideW/N; Geo.cellH=Geo.sideH/N;
-    Geo.ox=(Geo.W-Geo.sideW)/2; Geo.oy=fieldTop;
+    Geo.sideW=small.matches?Geo.W-20:box('.panel').width;
+    Geo.ox=(Geo.W-Geo.sideW)/2;
+    // on a wide screen the readout stands in the margin and the field starts level with it,
+    // reclaiming the dead space above; otherwise the field starts under the whole top bar
+    const readout=box('.readout');
+    Geo.oy=Math.round(readout.right+12<=Geo.ox ? Math.max(readout.top, box('.midi').bottom+12) : box('.topbar').bottom);
+    Geo.sideH=Math.max(100, Geo.H-Geo.oy-dockH-(small.matches?10:20));
+    Geo.cellW=Geo.sideW/N; Geo.cellH=Geo.sideH/N;
     // sit the "now playing" label in the gap just above the field
     const np=$('nowPlaying');
     if(np) np.style.top=Math.max(4,Geo.oy-24)+'px';
@@ -51,17 +51,14 @@
     if(cam&&cam.classList.contains('on')){
       cam.style.top=(Geo.oy+Geo.sideH-cam.getBoundingClientRect().height-14)+'px';
     }
-    // pin the diagram just above the bottom bar
+    // pin the diagram just above the bottom bar. By default it only shows where it clears the
+    // field; asked for with its button, it is laid over the field's corner
     const fig=$('thereminFig');
-    if(fig){
-      fig.style.bottom=(dockH+14)+'px';
-      // responsive hide: as soon as the diagram card (~250-280px) would overlap the now full-width field
-      const figW = Geo.W<=1400 ? 246 : 280;
-      const fieldRight = Geo.ox + Geo.sideW;
-      const figLeftEdge = Geo.W - 24 - figW;
-      const wouldOverlap = figLeftEdge < fieldRight + 12 || Geo.W < figW + 48;
-      fig.style.display = (Input.figClosedByUser || wouldOverlap) ? 'none' : '';
-    }
+    fig.style.bottom=(dockH+14)+'px'; fig.style.display='';
+    const clears=fig.getBoundingClientRect().left>=Geo.ox+Geo.sideW+12;
+    const figOn=!small.matches&&(Input.figOn===null?clears:Input.figOn);
+    if(!figOn) fig.style.display='none';
+    $('figBtn').setAttribute('aria-pressed',figOn);
     // the persistence buffer is field-sized, not screen-sized: the trace is clipped to the
     // field anyway, so a full-screen buffer was faded and composited for nothing every frame.
     // The transform carries the field's origin, so the drawing code keeps its page coordinates.
@@ -72,6 +69,7 @@
     sctx=scopeCvs.getContext('2d');
     sctx.setTransform(Geo.DPR,0,0,Geo.DPR,-Geo.ox*Geo.DPR,-Geo.oy*Geo.DPR);
     sctx.fillStyle='#0a0705'; sctx.fillRect(Geo.ox,Geo.oy,Geo.sideW,Geo.sideH);
+    Th.wake();
   }
   // coalesce bursts of resize events into a single recompute per frame
   let resizePending=false;
@@ -165,7 +163,7 @@
     const margin=Math.max(10,Geo.sideH*0.08), yMin=Geo.oy+margin, yMax=Geo.oy+Geo.sideH-margin;
     // fade the persistent layer
     sctx.globalCompositeOperation='source-over';
-    sctx.fillStyle=reduce?'rgba(10,7,5,0.5)':'rgba(10,7,5,0.16)';
+    sctx.fillStyle=reducedMotion.matches?'rgba(10,7,5,0.5)':'rgba(10,7,5,0.16)';
     sctx.fillRect(Geo.ox,Geo.oy,Geo.sideW,Geo.sideH);
 
     const A=Th.getAudioNodes();
@@ -205,7 +203,8 @@
   /* cursor + field rings (the CONTROL) */
   function drawCursor(){
     if(!V.active) return;
-    const wob=Math.sin(Motion.lfoPhase)*V.pressure*0.012;      // vibrato makes the cursor wobble
+    const still=reducedMotion.matches;
+    const wob=still?0:Math.sin(Motion.lfoPhase)*V.pressure*0.012;      // vibrato makes the cursor wobble
     const cx=Geo.ox+(clamp01(V.cx+wob))*Geo.sideW, cyp=Geo.oy+(1-V.cy)*Geo.sideH;
 
     ctx.save(); ctx.globalCompositeOperation='lighter';
@@ -216,7 +215,7 @@
 
     // radiating rings: spacing tied to pitch
     const spacing=14+ (1-clamp01((Math.log(V.freq/FMIN)/Math.log(FMAX/FMIN))))*34;
-    const t=performance.now()/1000;
+    const t=still?0:performance.now()/1000;
     for(let i=0;i<5;i++){
       const rr=((t*spacing*1.4 + i*spacing) % (spacing*5));
       const a=(1-rr/(spacing*5))*0.5;
@@ -243,7 +242,7 @@
     const hover = Th.hover;
     if(!hover.on) return;
     const x=hover.x, y=hover.y, inside=hover.inside;
-    const t=reduce?0:performance.now()/1000;
+    const t=reducedMotion.matches?0:performance.now()/1000;
     const col=inside?[124,227,255]:[138,122,107];   // cyan inside the field, slate gray outside
     const R=inside?15:9, a=inside?1:0.6;
     ctx.save(); ctx.globalCompositeOperation='lighter';

@@ -11,6 +11,7 @@ window.Th = window.Th || {};
 
   /* ---- params ---- */
   const P = Th.P = { wave:'sine', glide:0.08, vibRate:6.0, res:4.0, reverb:0.35, scale:'libre', octave:0 };
+  const Out = Th.Out = { volume:0.9, muted:false };                 // listening level: kept out of P, so a demo never touches it
   const FMIN = Th.FMIN = 65.41, FMAX = Th.FMAX = 1046.5;          // C2..C6, ~4 octaves
   const CMIN = Th.CMIN = 180,   CMAX = Th.CMAX = 9000;            // filter range
   const BEND_RANGE = Th.BEND_RANGE = 2;                            // pitch bend semitones
@@ -37,7 +38,8 @@ window.Th = window.Th || {};
     handDrag:false,
     handN:0,
     boot:false,
-    figClosedByUser:false,  // playable diagram manually hidden (close button)
+    keysOn:true,            // single-key shortcuts (notes, octave, ?) can be turned off, see WCAG 2.1.4
+    figOn:null,             // playable diagram: null = shown when there is room, else the user's choice
     camOn:false,            // webcam running
     camActive:false,        // a gesture is currently producing sound
     camMode:'two',          // 'two' hands (real theremin) | 'one' hand (mouse-like)
@@ -54,8 +56,14 @@ window.Th = window.Th || {};
   const $ = Th.$ = id => document.getElementById(id);
   const clamp01 = Th.clamp01 = v => v<0?0:v>1?1:v;
 
+  /* storage is not always reachable (Safari over file://, or site data turned off) and it
+     throws on access there: unguarded, that would abort the file that reads it */
+  Th.stored = key => { try{ return localStorage.getItem(key); }catch(_){ return null; } };
+  Th.remember = (key,v) => { try{ localStorage.setItem(key,v); }catch(_){} };
+
   /* ============================ MAPPINGS ============================ */
-  function freqFromX(x){ let f=FMIN*Math.pow(FMAX/FMIN, clamp01(x)) * Math.pow(2,P.octave); return snap(f); }
+  // x is not clamped: the field spans 0..1, but a MIDI keyboard reaches notes beyond both edges
+  function freqFromX(x){ return snap(FMIN*Math.pow(FMAX/FMIN, x) * Math.pow(2,P.octave)); }
   function cutFromY(y){ return CMIN*Math.pow(CMAX/CMIN, clamp01(y)); }
   function snap(f){ const sc=SCALES[P.scale]; if(!sc) return f;
     let midi=69+12*Math.log2(f/440), base=Math.round(midi), best=base, bd=99;
@@ -63,7 +71,7 @@ window.Th = window.Th || {};
     return 440*Math.pow(2,(best-69)/12);
   }
   function noteName(f){ const m=Math.round(69+12*Math.log2(f/440)); return NAMES[((m%12)+12)%12]+(Math.floor(m/12)-1); }
-  function posForNote(n){ const f=440*Math.pow(2,(n-69)/12); return clamp01(Math.log(f/FMIN)/Math.log(FMAX/FMIN)); }
+  function posForNote(n){ const f=440*Math.pow(2,(n-69)/12); return Math.log(f/FMIN)/Math.log(FMAX/FMIN); }
 
   Th.freqFromX = freqFromX;
   Th.cutFromY = cutFromY;

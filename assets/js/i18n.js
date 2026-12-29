@@ -11,8 +11,9 @@
 
   const TR = {
     fr: {
+      'page.title': `Thérémine · champ X/Y`,
       'topbar.eyebrow': `Champ X/Y · onde continue`,
-      'topbar.sub': `Balaie le champ : gauche→droite la hauteur, bas→haut le timbre. Presse pour le vibrato.`,
+      'topbar.sub': `Balaie le champ : gauche→droite la hauteur, bas→haut le timbre. Maintiens pour jouer, Maj ajoute le vibrato.`,
       'readout.freq.label': `fréquence`,
       'readout.cut.label': `timbre`,
       'readout.vib.label': `vibrato`,
@@ -26,10 +27,14 @@
       'midi.status.disconnected': `MIDI non connecté`,
       'midi.status.unavailable': `Web MIDI indisponible ici`,
       'midi.status.denied': `Accès MIDI refusé`,
-      'midi.status.connected': `MIDI connecté`,
+      'midi.status.none': `Aucun appareil MIDI`,
       'midi.status.inputsCount': (n) => `${n} entrée${n>1?'s':''}`,
       'help.btn.title': `Aide et raccourcis (?)`,
-      'lang.btn.title': `Langue / Language`,
+      'set.btn.title': `Réglages du son`,
+      'vol.title': `Volume`,
+      'mute.title': `Couper le son`,
+      'fig.btn.title': `Schéma jouable`,
+      'lang.btn.title': `EN : passer en anglais`,
       'cam.btn.title': `Jouer à la webcam`,
       'cam.btn.stop.title': `Éteindre la caméra`,
       'cam.head': `Caméra`,
@@ -39,6 +44,7 @@
       'cam.status.denied': `accès refusé`,
       'cam.status.none': `aucune caméra`,
       'cam.status.busy': `caméra occupée`,
+      'cam.status.lost': `caméra déconnectée`,
       'cam.status.insecure': `https requis`,
       'cam.status.error': `caméra indisponible`,
       'cam.mode.two': `2 mains`,
@@ -87,13 +93,14 @@
       'demo.track.mountainking.sub': `Grieg, 1875 · le tempo s'emballe`,
       'demo.track.diesirae.title': `Dies irae`,
       'demo.track.diesirae.sub': `Plain-chant · le motif d'effroi universel`,
+      'panel.title': `Réglages du son`,
       'panel.wave.label': `Onde`,
       'panel.wave.sine': `Sinus`,
       'panel.wave.triangle': `Tri`,
       'panel.wave.sawtooth': `Dent`,
       'panel.wave.square': `Carré`,
       'panel.glide.label': `Glissando`,
-      'panel.vib.label': `Vibrato Hz`,
+      'panel.vib.label': `Vibrato`,
       'panel.res.label': `Résonance`,
       'panel.rev.label': `Réverb`,
       'panel.scale.label': `Gamme`,
@@ -102,6 +109,8 @@
       'panel.scale.majeur': `Majeur`,
       'panel.scale.chroma': `Chroma`,
       'panel.octave.label': `Octave`,
+      'panel.octave.down': `Octave inférieure`,
+      'panel.octave.up': `Octave supérieure`,
       'fig.head': `Schéma · jouable`,
       'fig.caption': `Attrape la main : horizontale = hauteur, verticale = timbre.`,
       'fig.svg.volume': `VOLUME`,
@@ -110,7 +119,7 @@
       'help.close.title': `Fermer (Échap)`,
       'help.eyebrow': `Aide`,
       'help.h2': `Comment jouer`,
-      'help.lead': `Un thérémine à quatre entrées : souris, tactile, clavier de l'ordinateur, MIDI.`,
+      'help.lead': `Un thérémine à cinq entrées : souris, tactile, clavier de l'ordinateur, MIDI, webcam.`,
       'help.h3.mouse': `Souris &amp; tactile`,
       'help.mouse.move.k': `Bouger dans le champ`,
       'help.mouse.move.d': `Hauteur de gauche à droite, timbre du bas vers le haut.`,
@@ -120,8 +129,8 @@
       'help.mouse.force.d': `Ajoute le vibrato.`,
       'help.mouse.hover.k': `Survol`,
       'help.mouse.hover.d': `Le réticule affiche la note qui sonnerait à cet endroit.`,
-      'help.mouse.fig.k': `Schéma (bas à droite)`,
-      'help.mouse.fig.d': `Attrape la main et déplace-la : horizontale = hauteur, verticale = timbre.`,
+      'help.mouse.fig.k': `Schéma (bouton main, en haut)`,
+      'help.mouse.fig.d': `Affiche le schéma ; attrape la main et déplace-la : horizontale = hauteur, verticale = timbre.`,
       'help.h3.keyboard': `Clavier de l'ordinateur`,
       'help.kb.notes.d': `Les notes, disposées comme un piano.`,
       'help.kb.timbre.d': `Timbre (ouverture du filtre).`,
@@ -132,6 +141,8 @@
       'help.kb.space.d': `Mettre sous tension au démarrage.`,
       'help.kb.helpkey.k': `<kbd>?</kbd> · <kbd>Échap</kbd>`,
       'help.kb.helpkey.d': `Ouvrir / fermer cette aide.`,
+      'help.kb.toggle.k': `Raccourcis`,
+      'help.kb.toggle.d': `Activer les raccourcis à une touche (notes, octave et ?)`,
       'help.h3.midikeys': `Clavier MIDI — entrée « clavier »`,
       'help.midikeys.notes.k': `Touches`,
       'help.midikeys.notes.d': `Jouent la hauteur, en legato monophonique (la dernière note l'emporte).`,
@@ -155,6 +166,7 @@
       'help.midipads.sel.k': `Sélecteur « Pads »`,
       'help.midipads.sel.d': `Générique ↔ Launchpad, selon la disposition de ton contrôleur.`,
       'help.h3.settings': `Réglages (barre du bas)`,
+      'help.settings.vol.d': `En haut : niveau d'écoute, et coupure du son.`,
       'help.settings.wave.d': `Sinus, triangle, dent de scie, carré.`,
       'help.settings.glide.d': `Vitesse du glissé entre deux hauteurs (0 = instantané).`,
       'help.settings.vib.d': `Vitesse de l'oscillation du vibrato.`,
@@ -183,18 +195,17 @@
       'help.controller.browser.d': `Ouvre le fichier téléchargé dans Chrome ou Edge : le MIDI est bloqué dans l'aperçu intégré.`,
       'help.controller.connect.d': `Puis choisis l'entrée « clavier » ou « pads X/Y » selon ton appareil.`,
       'boot.text': `Un thérémine que l'on joue dans un champ.<br>
-    <b style="color:var(--cream)">Souris / tactile</b> : bouge dans le champ, la hauteur suit X, le timbre suit Y.<br>
-    <b style="color:var(--cream)">Clavier</b> : <kbd>A W S E D F T G Y H U J</kbd> = les notes · <kbd>↑↓</kbd> le timbre · <kbd>Z X</kbd> l'octave · <kbd>Maj</kbd> le vibrato.<br>
-    <b style="color:var(--cream)">Clavier MIDI</b> : les touches jouent la hauteur (legato), le pitch bend glisse, la molette de modulation fait le vibrato.<br>
-    <b style="color:var(--cream)">Pads</b> : passe l'entrée sur « pads X/Y » ; l'aftertouch (MPD218) fait le vibrato, et le contrôleur s'allume en retour.`,
+    <b>Souris / tactile</b> : maintiens et glisse, la hauteur suit X, le timbre suit Y.<br>
+    <b>Clavier</b> : <kbd data-keys="KeyA KeyW KeyS KeyE KeyD KeyF KeyT KeyG KeyY KeyH KeyU KeyJ">A W S E D F T G Y H U J</kbd> jouent les notes.`,
       'boot.go': `Mettre sous tension`,
       'boot.demo': `▶ Écouter la démo`,
-      'boot.footer': `Aide &amp; raccourcis à tout moment : touche <kbd>?</kbd> ou le bouton <b style="color:var(--field-hi)">?</b> en haut à droite.`,
+      'boot.footer': `MIDI, webcam et raccourcis : touche <kbd>?</kbd> ou bouton <b>?</b>`,
       noteNames: ['Do','Do#','Ré','Ré#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'],
     },
     en: {
+      'page.title': `Theremin · X/Y field`,
       'topbar.eyebrow': `X/Y field · continuous wave`,
-      'topbar.sub': `Sweep the field: left→right for pitch, bottom→top for timbre. Press for vibrato.`,
+      'topbar.sub': `Sweep the field: left→right for pitch, bottom→top for timbre. Hold to play, Shift adds vibrato.`,
       'readout.freq.label': `frequency`,
       'readout.cut.label': `timbre`,
       'readout.vib.label': `vibrato`,
@@ -208,10 +219,14 @@
       'midi.status.disconnected': `MIDI not connected`,
       'midi.status.unavailable': `Web MIDI unavailable here`,
       'midi.status.denied': `MIDI access denied`,
-      'midi.status.connected': `MIDI connected`,
+      'midi.status.none': `No MIDI device`,
       'midi.status.inputsCount': (n) => `${n} input${n>1?'s':''}`,
       'help.btn.title': `Help & shortcuts (?)`,
-      'lang.btn.title': `Language / Langue`,
+      'set.btn.title': `Sound settings`,
+      'vol.title': `Volume`,
+      'mute.title': `Mute`,
+      'fig.btn.title': `Playable diagram`,
+      'lang.btn.title': `FR: switch to French`,
       'cam.btn.title': `Play with the webcam`,
       'cam.btn.stop.title': `Turn the camera off`,
       'cam.head': `Camera`,
@@ -221,6 +236,7 @@
       'cam.status.denied': `access denied`,
       'cam.status.none': `no camera`,
       'cam.status.busy': `camera busy`,
+      'cam.status.lost': `camera disconnected`,
       'cam.status.insecure': `https required`,
       'cam.status.error': `camera unavailable`,
       'cam.mode.two': `2 hands`,
@@ -269,13 +285,14 @@
       'demo.track.mountainking.sub': `Grieg, 1875 · the tempo runs away`,
       'demo.track.diesirae.title': `Dies irae`,
       'demo.track.diesirae.sub': `Plainchant · the universal dread motif`,
+      'panel.title': `Sound settings`,
       'panel.wave.label': `Wave`,
       'panel.wave.sine': `Sine`,
       'panel.wave.triangle': `Tri`,
       'panel.wave.sawtooth': `Saw`,
       'panel.wave.square': `Square`,
       'panel.glide.label': `Glide`,
-      'panel.vib.label': `Vibrato Hz`,
+      'panel.vib.label': `Vibrato`,
       'panel.res.label': `Resonance`,
       'panel.rev.label': `Reverb`,
       'panel.scale.label': `Scale`,
@@ -284,6 +301,8 @@
       'panel.scale.majeur': `Major`,
       'panel.scale.chroma': `Chroma`,
       'panel.octave.label': `Octave`,
+      'panel.octave.down': `Octave down`,
+      'panel.octave.up': `Octave up`,
       'fig.head': `Diagram · playable`,
       'fig.caption': `Grab the hand: horizontal = pitch, vertical = timbre.`,
       'fig.svg.volume': `VOLUME`,
@@ -292,7 +311,7 @@
       'help.close.title': `Close (Esc)`,
       'help.eyebrow': `Help`,
       'help.h2': `How to play`,
-      'help.lead': `A theremin with four input methods: mouse, touch, computer keyboard, MIDI.`,
+      'help.lead': `A theremin with five input methods: mouse, touch, computer keyboard, MIDI, webcam.`,
       'help.h3.mouse': `Mouse &amp; touch`,
       'help.mouse.move.k': `Move in the field`,
       'help.mouse.move.d': `Pitch left to right, timbre bottom to top.`,
@@ -302,8 +321,8 @@
       'help.mouse.force.d': `Adds vibrato.`,
       'help.mouse.hover.k': `Hover`,
       'help.mouse.hover.d': `The reticle previews the note that would sound at that spot.`,
-      'help.mouse.fig.k': `Diagram (bottom-right)`,
-      'help.mouse.fig.d': `Grab the hand and move it: horizontal = pitch, vertical = timbre.`,
+      'help.mouse.fig.k': `Diagram (hand button, top bar)`,
+      'help.mouse.fig.d': `Shows the diagram; grab the hand and move it: horizontal = pitch, vertical = timbre.`,
       'help.h3.keyboard': `Computer keyboard`,
       'help.kb.notes.d': `Notes, laid out like a piano.`,
       'help.kb.timbre.d': `Timbre (filter opening).`,
@@ -314,6 +333,8 @@
       'help.kb.space.d': `Power on at boot.`,
       'help.kb.helpkey.k': `<kbd>?</kbd> · <kbd>Esc</kbd>`,
       'help.kb.helpkey.d': `Open / close this help panel.`,
+      'help.kb.toggle.k': `Shortcuts`,
+      'help.kb.toggle.d': `Enable single-key shortcuts (notes, octave and ?)`,
       'help.h3.midikeys': `MIDI keyboard — "keys" input`,
       'help.midikeys.notes.k': `Keys`,
       'help.midikeys.notes.d': `Play pitch, in monophonic legato (the last note wins).`,
@@ -337,6 +358,7 @@
       'help.midipads.sel.k': `"Pads" selector`,
       'help.midipads.sel.d': `Generic ↔ Launchpad, depending on your controller's layout.`,
       'help.h3.settings': `Settings (bottom bar)`,
+      'help.settings.vol.d': `Top bar: listening level, and mute.`,
       'help.settings.wave.d': `Sine, triangle, sawtooth, square.`,
       'help.settings.glide.d': `Glide speed between two pitches (0 = instant).`,
       'help.settings.vib.d': `Speed of the vibrato oscillation.`,
@@ -365,13 +387,11 @@
       'help.controller.browser.d': `Open the downloaded file in Chrome or Edge: MIDI is blocked in embedded previews.`,
       'help.controller.connect.d': `Then pick "keyboard" or "X/Y pads" input to match your device.`,
       'boot.text': `A theremin played across a field.<br>
-    <b style="color:var(--cream)">Mouse / touch</b>: move in the field, pitch follows X, timbre follows Y.<br>
-    <b style="color:var(--cream)">Keyboard</b>: <kbd>A W S E D F T G Y H U J</kbd> = notes · <kbd>↑↓</kbd> timbre · <kbd>Z X</kbd> octave · <kbd>Shift</kbd> vibrato.<br>
-    <b style="color:var(--cream)">MIDI keyboard</b>: keys play pitch (legato), pitch bend glides, the mod wheel adds vibrato.<br>
-    <b style="color:var(--cream)">Pads</b>: switch input to "X/Y pads"; aftertouch (MPD218) adds vibrato, and the controller lights up in return.`,
+    <b>Mouse / touch</b>: hold and drag, pitch follows X, timbre follows Y.<br>
+    <b>Keyboard</b>: <kbd data-keys="KeyA KeyW KeyS KeyE KeyD KeyF KeyT KeyG KeyY KeyH KeyU KeyJ">A W S E D F T G Y H U J</kbd> play the notes.`,
       'boot.go': `Power on`,
       'boot.demo': `▶ Play the demo`,
-      'boot.footer': `Help &amp; shortcuts any time: press <kbd>?</kbd> or the <b style="color:var(--field-hi)">?</b> button top-right.`,
+      'boot.footer': `MIDI, webcam and shortcuts: press <kbd>?</kbd> or the <b>?</b> button`,
       noteNames: ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],
     },
   };
@@ -388,38 +408,60 @@
     return typeof entry === 'function' ? entry(vars) : entry;
   };
 
+  /* title as well as aria-label: these are icon-only buttons, whose accessible name
+     would otherwise be the glyph itself ("black circle button") */
+  Th.setLabel = function(el, label){ el.title = label; el.setAttribute('aria-label', label); };
+
+  /* ---- computer keyboard: what is printed on the keys ----
+     The notes are read by position (e.code), so the piano shape holds on every layout, but the
+     letters shown must be the ones on the user's keyboard: A W S is Q Z S on an AZERTY one.
+     Starts from a guess, corrected by the browser where it knows, or by the first key pressed. */
+  const AZERTY = {KeyA:'Q', KeyW:'Z', KeyZ:'W'};
+  let keyLabels = /^fr(-(fr|be))?$/i.test(navigator.language) ? AZERTY : {};
+  const keyLabel = code => keyLabels[code] || code.slice(3);
+  function showKeys(){
+    document.querySelectorAll('[data-keys]').forEach(el=>{ el.textContent = el.dataset.keys.split(' ').map(keyLabel).join(' '); });
+  }
+  Th.learnKey = function(e){
+    if(!/^Key[A-Z]$/.test(e.code) || !/^\p{L}$/u.test(e.key)) return;
+    const seen = e.key.toUpperCase();
+    if(seen === keyLabel(e.code)) return;
+    keyLabels = seen === AZERTY[e.code] ? AZERTY : seen === e.code.slice(3) ? {} : {...keyLabels, [e.code]:seen};
+    showKeys();
+  };
+  if(navigator.keyboard && navigator.keyboard.getLayoutMap){
+    navigator.keyboard.getLayoutMap().then(map=>{
+      const known = [...map].filter(([code])=>/^Key/.test(code));
+      if(known.length){ keyLabels = Object.fromEntries(known.map(([code,k])=>[code,k.toUpperCase()])); showKeys(); }
+    }).catch(()=>{});
+  }
+
   function applyLanguage(next){
     lang = next;
     document.documentElement.lang = lang;
+    document.title = Th.t('page.title');
     document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = Th.t(el.getAttribute('data-i18n')); });
     document.querySelectorAll('[data-i18n-html]').forEach(el=>{ el.innerHTML = Th.t(el.getAttribute('data-i18n-html')); });
-    // aria-label as well as title: these are all icon-only buttons, whose accessible
-    // name would otherwise be the glyph itself ("black circle button")
-    document.querySelectorAll('[data-i18n-title]').forEach(el=>{
-      const label = Th.t(el.getAttribute('data-i18n-title'));
-      el.title = label; el.setAttribute('aria-label', label);
-    });
+    document.querySelectorAll('[data-i18n-title]').forEach(el=>{ Th.setLabel(el, Th.t(el.getAttribute('data-i18n-title'))); });
+    showKeys();
     const names = TR[lang].noteNames;
     Th.NAMES.splice(0, Th.NAMES.length, ...names);   // in-place mutation: preserves the reference used by noteName()
     const langBtn = Th.$('langBtn');
     if(langBtn) langBtn.textContent = lang === 'fr' ? 'EN' : 'FR';
+    // absent on the first pass, which runs before the other files are loaded
+    if(Th.showMidi) Th.showMidi();
+    if(Th.resize) Th.resize();            // the field follows the bottom bar, whose width follows its labels
   }
   Th.applyLanguage = applyLanguage;
 
-  /* storage is not always reachable — Safari over file://, or site data turned off —
-     and it throws on access there. Unguarded, that would abort the rest of this file
-     and leave the page stuck on the hardcoded French markup. */
-  function stored(){ try{ return localStorage.getItem(STORAGE_KEY); }catch(_){ return null; } }
-  function remember(v){ try{ localStorage.setItem(STORAGE_KEY, v); }catch(_){} }
-
-  const saved = stored();
+  const saved = Th.stored(STORAGE_KEY);
   applyLanguage(saved === 'fr' || saved === 'en' ? saved : detectLang());
 
   const langBtn = Th.$('langBtn');
   if(langBtn){
     langBtn.addEventListener('click', ()=>{
       const next = lang === 'fr' ? 'en' : 'fr';
-      remember(next);
+      Th.remember(STORAGE_KEY, next);
       applyLanguage(next);
     });
   }
