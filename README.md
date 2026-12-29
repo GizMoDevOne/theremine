@@ -57,14 +57,16 @@ A browser-based theremin played across a continuous X/Y field: sweep left↔righ
 * **Phosphor-persistence oscilloscope:** the canvas field doubles as a glowing, decaying oscilloscope trace of the live signal, auto-normalized to the signal's real peak so it always makes good use of the available height.
 * **Playable SVG diagram:** a small draggable schematic of a theremin (bottom-right) mirrors and controls pitch/timbre — grab the hand to play. It hides itself automatically if it would overlap the field, and can be dismissed manually via its close button.
 * **Mouse & touch:** move in the field to preview notes, press and hold to play, drag to glide; pointer force adds vibrato.
-* **Computer keyboard:** `A W S E D F T G Y H U J K` play notes laid out like a piano; `↑ ↓` control timbre; `Z X` shift octave; `Shift` holds vibrato.
+* **Computer keyboard:** `A W S E D F T G Y H U J K` play notes laid out like a piano; `↑ ↓` control timbre; `Z X` shift octave; `Shift` holds vibrato. Keys are read by position, so the piano shape holds on every layout, and the letters shown in the app follow yours (`Q Z S` on an AZERTY keyboard). Single-key shortcuts can be turned off in the help panel.
 * **MIDI keyboard input:** monophonic legato play, pitch bend (±2 semitones) for glissando, mod wheel/aftertouch/channel pressure for vibrato, velocity for timbre, sustain pedal support.
-* **MIDI pad input:** an 8×8 X/Y grid mode for pad controllers (generic layout or Akai/Novation-style Launchpad layout), with LED feedback lighting the pads nearest the played position.
+* **MIDI pad input:** an 8×8 X/Y grid mode for pad controllers (generic layout or Akai/Novation-style Launchpad layout), with LED feedback lighting the pads nearest the played position. LEDs are only sent to the pad controller itself, never to another MIDI output.
 * **Webcam mode:** play by moving your hands in the air, the way a real theremin is played — no contact, no controller. *2 hands* mirrors the real instrument (right hand for pitch and timbre, left hand for continuous volume, giving real attacks and real silences); *1 hand* behaves like the mouse in the field. Shaking the pitch hand adds vibrato. The feed becomes the field's own backdrop, filling it edge to edge behind the oscilloscope at low opacity, so you read your hands and the trace at the same time. Detection is plain JavaScript — frame differencing intersected with a skin chroma test — so it needs no model and no dependency to download. Note that the camera itself still requires a secure context: serve the folder over `http://localhost` (or any `https://` host), since browsers do not expose `getUserMedia` to a page opened from `file://`. **The video never leaves your machine**: it is only drawn to a canvas on your own screen, never sent, stored or exported, and turning the camera off releases the stream.
 * **Demo mode:** 17 short, instantly recognizable pieces play the instrument hands-free — science fiction (*Close Encounters*, *Star Trek*, *The X-Files*, *Blade Runner*, *2001*), film and TV (*The Imperial March*, *Jaws*, *Game of Thrones*, *Hedwig's Theme*), video games (*Tetris*, *Zelda*, *Halo*), and classical, including Saint-Saëns' *The Swan*, one of the pieces Clara Rockmore made famous on the theremin itself. The player drives the very same voice your hand would, so the field, the cursor, the oscilloscope and the playable diagram all react live, with the track's name displayed above the field. Touch anything to take over.
 * **In-app help panel:** press `?` any time for a full reference of every input mode and control.
 * **Bilingual interface:** French/English, auto-detected from your browser's language, with a manual switch (top bar) that's remembered on your next visit.
-* **Responsive layout:** scales down cleanly to tablet and phone widths.
+* **Responsive layout:** on a small or zoomed-in screen the field takes the whole width, and the sound settings open over it on demand.
+* **Volume and mute** in the top bar, independent from the sound settings.
+* **Accessible controls:** native dialogs and sliders, names and states for screen readers, visible focus, reduced motion.
 
 ## Tech Stack
 
@@ -111,9 +113,11 @@ Click **"Mettre sous tension"** (or press `Space`) on the boot screen to start t
 | Press & hold               | Play the note; drag for continuous glissando                     |
 | Force (finger/stylus)      | Adds vibrato                                                     |
 | Hover                      | The reticle previews the note at that position                   |
-| SVG diagram (bottom-right) | Grab the hand and move it: horizontal = pitch, vertical = timbre |
+| SVG diagram (hand button)  | Grab the hand and move it: horizontal = pitch, vertical = timbre |
 
 ### Computer keyboard
+
+Letters are those of a QWERTY keyboard; the app shows the ones printed on yours.
 
 | Keys                        | Effect                       |
 | --------------------------- | ---------------------------- |
@@ -136,7 +140,7 @@ Each pad maps to a point on the field (column = pitch, row = timbre); aftertouch
 
 | Action                     | Effect                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------- |
-| `◉` button (top bar)       | Turns the camera on; the mirrored feed becomes the field's own backdrop        |
+| Camera button (top bar)    | Turns the camera on; the mirrored feed becomes the field's own backdrop        |
 | Right hand (2-hand mode)   | Horizontal = pitch, vertical = timbre                                          |
 | Left hand (2-hand mode)    | Height = volume; hand down means silence                                       |
 | Single hand (1-hand mode)  | Like the mouse in the field; the sound fades when you stop moving              |
@@ -155,13 +159,16 @@ If the status beside *Caméra* is not *bouge les mains*: **https requis** means 
 
 ### Bottom control panel
 
-Waveform, glissando speed, vibrato rate, filter resonance, reverb amount, scale (free / pentatonic / major / chromatic), and octave.
+Waveform, glissando speed, vibrato rate, filter resonance, reverb amount, scale (free / pentatonic / major / chromatic), and octave. On a small screen, the sliders button in the top bar opens it.
 
 ## Project Structure
 
 ```
 theremine/
 ├── index.html            entry point — markup + external asset links
+├── package.json          test tooling only, the page needs none of it
+├── tests/
+│   └── theremine.test.mjs   browser tests (Playwright)
 └── assets/
     ├── css/
     │   └── style.css      all styles
@@ -189,11 +196,11 @@ theremine/
 
 ## MIDI Implementation Details
 
-* `navigator.requestMIDIAccess({ sysex: false })` requests access to MIDI devices.
+* `navigator.requestMIDIAccess({ sysex: false })` requests access to MIDI devices when **Connect MIDI** is clicked. At power-on the app only reconnects if access was already granted, so nobody is prompted without asking.
 * All connected input ports are subscribed simultaneously, so it doesn't matter which port a controller exposes.
 * In **pads** mode, incoming Note-On messages are mapped to a cell of an 8×8 grid (`36 + row*8 + col` for a generic layout, or a Launchpad-style row/column scheme); Note-On/Off drives voice start/stop, aftertouch drives vibrato.
 * In **keys** mode, Note-On/Off drives a monophonic legato voice (last held note wins), pitch bend maps to glissando, velocity maps to timbre.
-* Pad LEDs are echoed back on the first available MIDI output using Note-On (velocity scaled by proximity to the played point) / Note-Off, so lit pads visually track the played position on hardware that supports MIDI-in LED feedback.
+* In **pads** mode, pad LEDs are echoed back on the output bearing the same name as the pad controller's input, using Note-On (velocity scaled by proximity to the played point) / Note-Off, so lit pads visually track the played position on hardware that supports MIDI-in LED feedback.
 
 > This project is a sincere homage to Sheldon Cooper's theremin performance in *The Big Bang Theory* — [watch the scene](https://www.youtube.com/watch?v=i7v1R7_85IY).
 
@@ -210,6 +217,16 @@ We welcome contributions to improve Thérémine! Here's how you can help:
 ### Bug Reports and Feature Requests
 
 If you encounter any issues or have ideas for new features, please create an issue on the [GitHub Issues](https://github.com/GizMoDevOne/theremine/issues) page.
+
+### Tests
+
+The page itself has no dependency; only the tests do (Playwright, Node 22 or later).
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
 
 ### Code Style
 

@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Volume and mute in the top bar. They sit after the oscilloscope and outside the sound settings, so neither the trace nor a demo is affected by them.
+- A button for the playable diagram. It was hidden below about 1932 px, Full HD included, and could not be reopened once closed. It still shows by itself where it clears the field, and can now be laid over the field anywhere else.
+- Single-key shortcuts can be turned off in the help panel (WCAG 2.1.4). The choice is remembered.
+- Browser tests (`npm test`). Playwright is a development dependency only: the page still has none.
+
+### Changed
+- The letters shown for the computer keyboard follow the user's layout. Notes are read by position, so an AZERTY user was told to press keys that did something else.
+- On a small or zoomed-in screen the bottom bar becomes a panel opened on demand, and the top bar wraps. Five of its seven buttons used to fall off a phone screen.
+- MIDI access is asked for when "Connect MIDI" is clicked, no longer at power-on. The two MIDI selectors only show once a controller is there.
+- The boot screen, the help and the track list are native `<dialog>` elements, which bring focus containment, Escape and focus return.
+- Interface text is larger (11 px minimum, up from 7.5), and the buttons and sliders are 44 px on touch screens.
+- The canvas stops redrawing after four seconds without sound, movement or camera.
+
+### Fixed
+- Turning the camera off while the browser was still asking for permission left it running behind an interface that said it was off.
+- Notes no longer hang or get cut by another source. Every input now lets go through one function, `Th.releaseVoice()`, which hands the note back to whichever source still holds it. This covers a click during a held MIDI note, a change of MIDI input mode, an unplugged controller, a lost camera, a camera left on in a hidden tab, and a second finger on the field.
+- Pad LEDs are no longer sent as notes to the first MIDI output found, which could be a synth or a digital piano.
+- MIDI notes beyond C2 to C6 keep their pitch, and pitch changes are applied in a hidden tab.
+- Notes stay playable after using a slider or clicking a list.
+- Settings changed during a demo are kept when it stops.
+- The output can no longer clip at high resonance and reverb.
+- A touch screen without a force sensor no longer plays with permanent vibrato.
+- Accessibility: names and values for the sliders, pressed state for the choices, headings and landmarks, visible focus on the sliders, announced camera and MIDI status, translated page title, and reduced motion applied to every animation.
+
 ## [1.4.1] - 2026-07-24
 
 ### Fixed
