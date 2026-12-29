@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.4.2] - 2026-12-29
 
 ### Added
 - Volume and mute in the top bar. They sit after the oscilloscope and outside the sound settings, so neither the trace nor a demo is affected by them.
