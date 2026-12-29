@@ -1,0 +1,12 @@
+{
+  "name": "theremine",
+  "private": true,
+  "description": "Test tooling only: the page itself has no dependency and no build step",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test --test-timeout=30000 tests/theremine.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
